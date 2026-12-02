@@ -31,7 +31,8 @@ async function verify(raw){
   out.innerHTML='<p>Checking…</p>';
   try{
     const enc=new TextEncoder(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(id)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-    const db=await (await fetch('records.json',{cache:'no-store'})).json(),r=db[h];
+    let db;try{const resp=await fetch(new URL('records.json',location.href).href,{cache:'no-store'});if(!resp.ok)throw new Error('http '+resp.status);db=await resp.json()}catch(err){out.innerHTML='<div class="card"><span class="badge bad">DATA NOT LOADED</span><p>The certificate list could not be loaded ('+esc(err.message)+'). Please try again in a minute.</p></div>';return}
+    const r=db[h];
     if(!r) throw 0;
     const km=await crypto.subtle.importKey('raw',enc.encode(id),'PBKDF2',false,['deriveKey']);
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(r.s),iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
